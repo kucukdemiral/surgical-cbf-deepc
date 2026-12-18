@@ -1,0 +1,90 @@
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealc}{HTML}{0D9488}
+\definecolor{teallight}{HTML}{CCFBF1}
+\definecolor{bluec}{HTML}{2563EB}
+\definecolor{bluelight}{HTML}{DBEAFE}
+\definecolor{amberc}{HTML}{D97706}
+\definecolor{amberlight}{HTML}{FEF3C7}
+\definecolor{purplec}{HTML}{7C3AED}
+\definecolor{purplelight}{HTML}{EDE9FE}
+\definecolor{redc}{HTML}{DC2626}
+\definecolor{redlight}{HTML}{FEE2E2}
+\definecolor{slatec}{HTML}{334155}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\sffamily\footnotesize,
+    blk/.style={draw=#1, fill=#1!12, rounded corners=4pt, line width=1.1pt, align=center, inner sep=6.5pt, minimum height=1.25cm},
+    arr/.style={->, line width=1.1pt, draw=slatec}
+]
+
+% ==================== TOP ROW ====================
+\node[blk=purplec, text width=4.4cm] (hankel) at (0.0, 3.85)
+    {\textbf{Sliding Hankel Library (Eq.~7)}\\Shift-centered $(H_L(u^d),\, H_L(\Delta y^d))$\\Safe PBRS PE Base + Live Online Data};
+
+\node[blk=amberc, text width=4.5cm] (lasso) at (5.95, 3.85)
+    {\textbf{Adaptive Lasso Weights (Eq.~9a, 9e)}\\$w_i(k) = \lambda_l\,(\lvert\alpha_i^{\mathrm{ini}}\rvert + \epsilon)^{-\gamma_l}$\\Suppresses stale soft-tissue \& noisy cols};
+
+\node[blk=bluec, text width=4.65cm] (ls_pred) at (12.45, 3.85)
+    {\textbf{Model-Free Local LS Predictor}\\$\Delta y_k \approx \hat{B}_{\mathrm{loc}} u_k + \hat{d}_{\mathrm{loc}}$ (raw I/O only)\\Tracks local fibrotic stiffness \& drift};
+
+% ==================== MIDDLE ROW ====================
+\node[draw=navy, fill=bluelight!45, rounded corners=4pt, line width=1.05pt,
+      align=center, font=\sffamily\scriptsize\bfseries, text=navy, inner sep=5pt]
+      (ref_in) at (-3.55, 0.35) {Surgical Ref.\\$y^f(k)$};
+
+\node[blk=tealc, text width=4.75cm] (deepc) at (1.55, 0.35)
+    {\textbf{Online Adaptive-Lasso DeePC (Eq.~9)}\\Sparse \texttt{OSQP} ($\approx 5\,$ms), \; $\sum_i \alpha_i = 1$\\Artificial local eq. $(u^s, y^s)$, \; $\eta_i \ge \lvert\alpha_i\rvert$};
+
+\node[blk=redc, text width=4.75cm] (cbf) at (8.55, 0.35)
+    {\textbf{Discrete-Time CBF-QP Filter (Eq.~10)}\\$\min_{u^{\mathrm{safe}}\in\mathbb{U}}\|u_k^p - u^{\mathrm{safe}}\|_2^2$\\s.t. $h_{c,j}(\hat{\zeta}_{k+1}) \ge (1\!-\!\gamma)h_{c,j}(\zeta_k)+\epsilon_c$};
+
+\node[blk=navy, text width=4.55cm] (plant) at (15.85, 0.35)
+    {\textbf{Unknown Tissue \& Robot Plant}\\Nonlinear compliant parenchyma $\to$\\stiff fibrotic scar + breathing vessels};
+
+% ==================== BOTTOM ROW: ANATOMICAL TRACKER ====================
+\node[draw=redc, fill=redlight!65, rounded corners=4pt, line width=1.0pt,
+      align=center, font=\sffamily\scriptsize\bfseries, text=redc!90!black, inner sep=5pt]
+      (obs_trk) at (7.55, -2.35)
+      {\textbf{Real-Time Organ / Vessel Tracking}\\Breathing ($0.22\,$Hz) + Cardiac Pulse ($1.10\,$Hz)\\$\big(x_{o,j}(t_k),\; y_{o,j}(t_k),\; r_{o,j}(t_k)\big)$};
+
+% ==================== CLEAN NON-OVERLAPPING ARROWS ====================
+% Top blocks feeding middle blocks
+\draw[arr, purplec] (hankel.south) -- ($(deepc.north)+(-1.55,0)$)
+    node[midway, left=3pt, font=\sffamily\scriptsize\bfseries, text=purplec] {$U_p, Y_p, U_f, Y_f$};
+\draw[arr, amberc!90!black] (lasso.south) -- ++(0,-0.65) -| ($(deepc.north)+(1.40,0)$)
+    node[pos=0.76, right=3pt, font=\sffamily\scriptsize\bfseries, text=amberc!90!black] {$w_i(k)$};
+\draw[arr, bluec] ($(ls_pred.south)+(-1.1,0)$) -- ++(0,-0.65) -| ($(cbf.north)+(1.35,0)$)
+    node[pos=0.76, right=3pt, font=\sffamily\scriptsize\bfseries, text=bluec] {$\hat{B}_{\mathrm{loc}},\, \hat{d}_{\mathrm{loc}}$};
+
+% Alpha feedback from DeePC back to Adaptive Lasso
+\draw[arr, tealc, dashed] ($(deepc.north)+(0.15,0)$) -- ++(0,0.75) -| ($(lasso.south)+(-1.15,0)$)
+    node[pos=0.26, above=2pt, font=\sffamily\scriptsize\bfseries, text=tealc!90!black] {$\alpha_k^* \to \alpha^{\mathrm{ini}}$};
+
+% Forward main control signal chain
+\draw[arr, navy, line width=1.2pt] (ref_in.east) -- (deepc.west);
+\draw[arr, tealc, line width=1.25pt] (deepc.east) -- node[above=3pt, font=\sffamily\scriptsize\bfseries, text=tealc!90!black] {$u_k^p = \hat{u}_0^*$} (cbf.west);
+\draw[arr, redc, line width=1.25pt] (cbf.east) -- node[pos=0.35, above=3pt, font=\sffamily\scriptsize\bfseries, text=redc] {$u_k^{\mathrm{safe}}$} (plant.west);
+
+% Vessel tracker cleanly into CBF-QP left-bottom
+\draw[arr, redc] ($(obs_trk.north)+(0.4,0)$) -- ($(cbf.south)+(-0.6,0)$)
+    node[midway, left=3pt, font=\sffamily\scriptsize\bfseries, text=redc] {$h_{c,j}(\zeta_k, t_k)$};
+
+% Measured raw I/O feedback bus (outer bottom rail -> left -> Hankel)
+\draw[arr, slatec, line width=1.15pt] (plant.south) -- ++(0,-3.35) -| (-2.75, 3.85) -- (hankel.west);
+\node[font=\sffamily\scriptsize\bfseries, text=slatec, fill=white, inner sep=2.5pt]
+    at (6.55, -3.75) {Raw Measured Surgical Pose $y_k = \zeta_k + w_k = [x_r,\, y_r,\, \theta_r]^{\top}$ + Applied Safe Input $u_k^{\mathrm{safe}}$ (Zero Plant Equations Used!)};
+
+% Clean taps of y_k into DeePC, CBF-QP right-bottom, and LS predictor via open corridor x = 12.65
+\draw[arr, slatec] (1.55, -3.75) -- (deepc.south);
+\draw[arr, slatec] (12.65, -3.75) -- (12.65, 2.55) -- ($(ls_pred.south)+(0.20,0)$);
+\draw[arr, slatec] (12.65, -1.65) -| ($(cbf.south)+(1.55,0)$)
+    node[pos=0.25, above=1pt, font=\sffamily\scriptsize\bfseries, text=slatec] {$y_k$};
+
+\end{tikzpicture}
+\end{document}

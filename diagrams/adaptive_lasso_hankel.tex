@@ -1,0 +1,86 @@
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealc}{HTML}{0D9488}
+\definecolor{teallight}{HTML}{CCFBF1}
+\definecolor{bluec}{HTML}{2563EB}
+\definecolor{bluelight}{HTML}{DBEAFE}
+\definecolor{amberc}{HTML}{D97706}
+\definecolor{amberlight}{HTML}{FEF3C7}
+\definecolor{redc}{HTML}{DC2626}
+\definecolor{slatec}{HTML}{334155}
+
+\begin{document}
+\begin{tikzpicture}[>=Stealth, font=\sffamily\footnotesize]
+
+% Title
+\node[font=\sffamily\normalsize\bfseries, text=navy] at (7.6, 4.95)
+    {Shift-Centered Sliding Hankel Matrix \& Adaptive Lasso Column Selection (Eq.~9a, 9e)};
+
+% ==================== LEFT: HYBRID SHIFT-CENTERED HANKEL MATRIX ====================
+\node[font=\sffamily\footnotesize\bfseries, text=navy] at (2.85, 4.15)
+    {Hybrid Behavioral Library $\begin{bmatrix} H_L(u^d) \\ H_L(\Delta y^d) \end{bmatrix}$};
+
+% Base PBRS columns block
+\fill[amberlight!80, rounded corners=3pt] (0.0, 0.70) rectangle (2.65, 3.45);
+\draw[amberc, line width=1.15pt, rounded corners=3pt] (0.0, 0.70) rectangle (2.65, 3.45);
+\node[font=\sffamily\scriptsize\bfseries, text=amberc!90!black, align=center] at (1.325, 2.82)
+    {Offline PBRS Base\\($n_{\mathrm{base}}\!=\!34$ cols)};
+\node[font=\sffamily\scriptsize, text=slatec, align=center] at (1.325, 1.48)
+    {Soft parenchyma\\Guarantees PE\\(Theorem 1)};
+
+% Sliding online columns block
+\fill[teallight!85, rounded corners=3pt] (2.80, 0.70) rectangle (5.75, 3.45);
+\draw[tealc, line width=1.25pt, rounded corners=3pt] (2.80, 0.70) rectangle (5.75, 3.45);
+\node[font=\sffamily\scriptsize\bfseries, text=tealc!90!black, align=center] at (4.275, 2.82)
+    {Sliding Online Window\\($n_{\mathrm{on}}\!=\!38$ cols)};
+\node[font=\sffamily\scriptsize, text=navy, align=center] at (4.275, 1.48)
+    {Live fibrotic scar\\Shifts left each $k$\\$\Delta y_\tau = y_{c+\tau} - y_c$};
+
+% Past / Future divider
+\draw[navy, dashed, line width=0.95pt] (-0.18, 2.18) -- (5.92, 2.18);
+\node[font=\sffamily\scriptsize\bfseries, text=navy, anchor=east] at (-0.26, 2.82) {Past ($\nu$)};
+\node[font=\sffamily\scriptsize\bfseries, text=navy, anchor=east] at (-0.26, 1.48) {Future ($N$)};
+
+% ==================== MIDDLE: MULTIPLY BY ALPHA ====================
+\node[font=\sffamily\large\bfseries, text=navy] at (6.35, 2.08) {$\times$};
+
+\fill[bluelight!65, rounded corners=3pt] (6.80, 0.70) rectangle (8.15, 3.45);
+\draw[bluec, line width=1.15pt, rounded corners=3pt] (6.80, 0.70) rectangle (8.15, 3.45);
+\node[font=\sffamily\small\bfseries, text=bluec] at (7.475, 2.40) {$\alpha$};
+\node[font=\sffamily\scriptsize, text=navy] at (7.475, 1.40) {$\sum \alpha_i\!=\!1$};
+
+% ==================== RIGHT: FIXED vs ADAPTIVE LASSO WEIGHT PROFILE ====================
+\draw[->, navy, line width=1.2pt] (8.35, 2.08) -- (9.15, 2.08);
+
+% Top right mini-chart: Fixed Lasso
+\begin{scope}[shift={(9.35, 2.35)}]
+    \draw[amberc!75, rounded corners=4pt, fill=amberlight!25, line width=0.95pt] (0,0) rectangle (6.25, 1.72);
+    \node[font=\sffamily\scriptsize\bfseries, text=amberc!90!black, anchor=north west] at (0.16, 1.62)
+        {Fixed Lasso ($\gamma_l = 0$): Uniform Penalty $\lambda_l$};
+    \foreach \x in {0.42, 0.92, 1.42, 1.92, 2.42, 3.40, 3.90, 4.40, 4.90, 5.40}{
+        \fill[amberc!75] (\x, 0.36) rectangle (\x+0.28, 1.02);
+    }
+    \node[font=\sffamily\scriptsize, text=slatec] at (1.56, 0.16) {Stale / Noisy};
+    \node[font=\sffamily\scriptsize, text=slatec] at (4.54, 0.16) {Active Local};
+\end{scope}
+
+% Bottom right mini-chart: Adaptive Lasso
+\begin{scope}[shift={(9.35, 0.30)}]
+    \draw[tealc!85, rounded corners=4pt, fill=teallight!30, line width=1.05pt] (0,0) rectangle (6.25, 1.80);
+    \node[font=\sffamily\scriptsize\bfseries, text=tealc!90!black, anchor=north west] at (0.16, 1.70)
+        {Adaptive Lasso (Eq.~9a): $w_i \propto (\lvert\alpha_i^{\mathrm{ini}}\rvert\!+\!\epsilon)^{-\gamma_l}$};
+    \foreach \x/\h in {0.42/1.18, 0.92/1.22, 1.42/1.15, 1.92/1.20, 2.42/1.12}{
+        \fill[redc!72] (\x, 0.36) rectangle (\x+0.28, \h);
+    }
+    \foreach \x/\h in {3.40/0.60, 3.90/0.54, 4.40/0.64, 4.90/0.52, 5.40/0.58}{
+        \fill[tealc!85] (\x, 0.36) rectangle (\x+0.28, \h);
+    }
+    \node[font=\sffamily\scriptsize\bfseries, text=redc!85!black] at (1.56, 0.16) {Suppressed};
+    \node[font=\sffamily\scriptsize\bfseries, text=tealc!90!black] at (4.54, 0.16) {Low-Bias Active};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

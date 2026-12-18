@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "surgical-cbf-deepc"
+version = "1.0.0"
+description = "Safety-Critical Adaptive-Lasso Online DeePC with Model-Free Discrete-Time CBF-QP for Robotic Surgery in Compliant Tissue"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "osqp>=0.6.5",
+    "mujoco>=3.2",
+    "matplotlib>=3.8",
+    "pillow>=10.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

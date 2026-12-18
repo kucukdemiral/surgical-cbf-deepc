@@ -1,0 +1,114 @@
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealc}{HTML}{0D9488}
+\definecolor{teallight}{HTML}{CCFBF1}
+\definecolor{bluec}{HTML}{2563EB}
+\definecolor{amberc}{HTML}{D97706}
+\definecolor{amberlight}{HTML}{FEF3C7}
+\definecolor{redc}{HTML}{DC2626}
+\definecolor{redlight}{HTML}{FEE2E2}
+\definecolor{slatec}{HTML}{334155}
+\definecolor{emeraldc}{HTML}{059669}
+
+\begin{document}
+\begin{tikzpicture}[>=Stealth, font=\sffamily\footnotesize]
+
+% ================= LEFT PANEL: ANATOMICAL OPERATIVE FIELD =================
+\begin{scope}[shift={(0,0)}]
+    \node[font=\sffamily\normalsize\bfseries, text=navy] at (3.70, 5.55)
+        {(a) Compliant Liver Field \& Breathing Vessels};
+
+    \fill[redlight!35, rounded corners=8pt] (0.0, 0.0) rectangle (3.90, 4.95);
+    \fill[amberlight!55, rounded corners=8pt] (3.60, 0.0) rectangle (7.40, 4.95);
+    \draw[amberc, dashed, line width=1.1pt] (3.75, 0.15) -- (3.75, 4.80);
+    \draw[navy, line width=1.25pt, rounded corners=8pt] (0.0, 0.0) rectangle (7.40, 4.95);
+
+    \node[font=\sffamily\scriptsize\bfseries, text=redc!85!black, align=left, anchor=north west] at (0.20, 4.82)
+        {Soft Parenchyma\\($\mu_{\mathrm{mob}}\!=\!0.94$)};
+    \node[font=\sffamily\scriptsize\bfseries, text=amberc!90!black, align=right, anchor=north east] at (7.20, 4.82)
+        {Stiff Fibrotic Scar\\($\mu_{\mathrm{mob}}\!=\!0.64$)};
+
+    % Breathing hepatic artery
+    \coordinate (A0) at (2.75, 2.35);
+    \fill[redc!30] (A0) circle (0.64cm);
+    \draw[redc, line width=1.2pt] (A0) circle (0.64cm);
+    \draw[redc, dashed, line width=1.05pt] (A0) circle (0.98cm);
+    \node[font=\sffamily\scriptsize\bfseries, text=redc!90!black, align=center] at (A0) {Hepatic\\Artery};
+    \draw[<->, redc!90!black, line width=1.0pt] ($(A0)+(-0.34,-1.14)$) -- ($(A0)+(0.34,-1.14)$)
+        node[midway, below=1pt, font=\sffamily\scriptsize] {Breath $0.22\,$Hz + Pulse $1.1\,$Hz};
+
+    % Breathing portal vein
+    \coordinate (V0) at (5.35, 3.05);
+    \fill[bluec!25] (V0) circle (0.58cm);
+    \draw[bluec, line width=1.2pt] (V0) circle (0.58cm);
+    \draw[bluec, dashed, line width=1.0pt] (V0) circle (0.90cm);
+    \node[font=\sffamily\scriptsize\bfseries, text=bluec!90!black, align=center] at (V0) {Portal\\Vein};
+
+    % Safe biopsy trajectory
+    \draw[tealc, line width=1.85pt]
+        plot[smooth] coordinates {(0.72,0.88) (1.45,1.90) (2.55,3.55) (4.05,3.62) (5.85,1.62) (6.45,1.35)};
+
+    \draw[slatec, dotted, line width=1.0pt] (0.72, 0.88) circle (0.40cm);
+    \node[font=\sffamily\scriptsize, text=slatec, anchor=north west] at (0.20, 0.45) {Safe PBRS Patch};
+
+    \fill[emeraldc] (2.55, 3.55) circle (3.2pt);
+    \draw[navy, line width=0.9pt] (2.55, 3.55) circle (3.2pt);
+    \node[font=\sffamily\scriptsize\bfseries, text=tealc!90!black, anchor=south] at (2.40, 3.72) {Probe Tip $\zeta_k$};
+
+    \node[star, star points=5, fill=emeraldc, draw=navy, inner sep=2.2pt] at (6.45, 1.35) {};
+    \node[font=\sffamily\scriptsize\bfseries, text=navy, anchor=north] at (6.15, 1.02) {Biopsy Target $y^f$};
+\end{scope}
+
+% ================= RIGHT PANEL: SUPPORTING-HYPERPLANE DISCRETE-TIME CBF-QP =================
+\begin{scope}[shift={(8.45,0)}]
+    \node[font=\sffamily\normalsize\bfseries, text=navy] at (4.10, 5.55)
+        {(b) Model-Free Discrete-Time CBF-QP (Eq.~10)};
+
+    \draw[slatec!45, rounded corners=8pt, line width=0.95pt] (0.0, 0.0) rectangle (8.20, 4.95);
+
+    \coordinate (O) at (2.45, 2.25);
+    \fill[redlight!85] (O) circle (0.98cm);
+    \draw[redc, line width=1.3pt] (O) circle (0.98cm);
+    \node[font=\sffamily\scriptsize\bfseries, text=redc!90!black, align=center] at (O)
+        {Unsafe Set\\$r_r + r_{o}(t_{k+1})$};
+
+    \draw[amberc, dashed, line width=1.15pt] (O) circle (1.35cm);
+
+    % Current probe position p_k
+    \coordinate (P) at (4.65, 3.35);
+    \fill[navy] (P) circle (3.2pt);
+    \node[font=\sffamily\scriptsize\bfseries, text=navy, anchor=west] at (4.82, 3.35) {Tip $p_k$};
+
+    % Unit normal vector n_j pointing away from vessel center
+    \draw[->, slatec, line width=1.1pt] (O) -- node[pos=0.52, above left=1pt, font=\sffamily\scriptsize\bfseries, text=slatec] {$n_j$} (3.85, 2.95);
+
+    % Supporting hyperplane tangent line
+    \draw[tealc, line width=1.65pt] (3.12, 4.48) -- (5.25, 0.92);
+    \node[font=\sffamily\scriptsize\bfseries, text=tealc!90!black, rotate=-59, anchor=north]
+        at (4.55, 1.85) {Linear CBF Halfspace};
+
+    % Safe side arrow cleanly to the right of hyperplane
+    \draw[->, tealc, line width=1.05pt] (4.78, 2.25) -- (5.55, 2.65)
+        node[right=2pt, font=\sffamily\scriptsize\bfseries, text=tealc!90!black] {Safe $\mathcal{C}$};
+
+    % Nominal (unsafe) DeePC vector u^p pointing toward vessel
+    \draw[->, redc, dashed, line width=1.45pt] (P) -- (3.08, 2.95);
+    \node[font=\sffamily\scriptsize\bfseries, text=redc, anchor=south east] at (3.25, 3.30) {$u_k^p$ (Unsafe)};
+
+    % Safe deflected CBF-QP vector u^{safe}
+    \draw[->, emeraldc, line width=1.8pt] (P) -- (4.35, 4.42)
+        node[right=4pt, font=\sffamily\scriptsize\bfseries, text=emeraldc] {$u_k^{\mathrm{safe}}$ (CBF-QP)};
+
+    % Projection line showing minimal deviation
+    \draw[dotted, navy, line width=1.0pt] (3.08, 2.95) -- (4.35, 4.42);
+
+    % Bottom formula bar comfortably inside the 8.2 cm box
+    \node[font=\sffamily\scriptsize, text=navy, align=center] at (4.10, 0.42)
+        {$n_j^{\!\top}\!\big(p_k + \hat{B}_{\mathrm{loc}} u^{\mathrm{safe}} + \hat{d}_{\mathrm{loc}} - p_o(t_{k+1})\big) \ge r_r + r_o + (1\!-\!\gamma)h_k + \epsilon_c$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
