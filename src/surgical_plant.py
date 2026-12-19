@@ -296,55 +296,55 @@ def build_surgical_scenario(name: str) -> SurgicalScenario:
 
     if name == "multi_vessel_corridor":
         # Case 3 (Hero 3D MuJoCo + Blender Scene): Multi-site biopsy through 5 critical structures
-        # Spaced so opposing breathing vessels always preserve a navigable >= 14 mm surgical corridor
+        # Spaced so opposing breathing vessels preserve navigable >= 15 mm channels to all 4 sites
         obstacles = (
             AnatomicalObstacle(
                 name="Left Hepatic Artery",
                 kind="artery",
-                x0=-0.025, y0=-0.020, radius0=0.0115,
-                breath_amp_x=0.0040, breath_amp_y=0.0055, breath_freq=0.22, breath_phase=0.0,
+                x0=-0.028, y0=-0.022, radius0=0.0110,
+                breath_amp_x=0.0038, breath_amp_y=0.0050, breath_freq=0.22, breath_phase=0.0,
                 pulse_amp=0.0014, pulse_freq=1.10, pulse_phase=0.0,
             ),
             AnatomicalObstacle(
                 name="Main Portal Vein",
                 kind="vein",
-                x0=0.022, y0=0.016, radius0=0.0135,
-                breath_amp_x=0.0038, breath_amp_y=0.0050, breath_freq=0.22, breath_phase=1.3,
+                x0=0.016, y0=0.010, radius0=0.0125,
+                breath_amp_x=0.0035, breath_amp_y=0.0045, breath_freq=0.22, breath_phase=1.3,
                 pulse_amp=0.0007, pulse_freq=1.10, pulse_phase=0.4,
             ),
             AnatomicalObstacle(
                 name="Hepatic Nerve Plexus",
                 kind="nerve",
-                x0=-0.014, y0=0.042, radius0=0.0105,
-                breath_amp_x=0.0048, breath_amp_y=0.0035, breath_freq=0.22, breath_phase=2.1,
+                x0=-0.022, y0=0.048, radius0=0.0100,
+                breath_amp_x=0.0040, breath_amp_y=0.0032, breath_freq=0.22, breath_phase=2.1,
                 pulse_amp=0.0004, pulse_freq=1.10, pulse_phase=0.8,
             ),
             AnatomicalObstacle(
                 name="Common Bile Duct",
                 kind="duct",
-                x0=0.042, y0=-0.030, radius0=0.0110,
-                breath_amp_x=0.0022, breath_amp_y=0.0030, breath_freq=0.22, breath_phase=0.7,
+                x0=0.046, y0=-0.034, radius0=0.0105,
+                breath_amp_x=0.0022, breath_amp_y=0.0028, breath_freq=0.22, breath_phase=0.7,
                 pulse_amp=0.0003, pulse_freq=1.10, pulse_phase=0.2,
             ),
             AnatomicalObstacle(
                 name="Inferior Vena Cava",
                 kind="vein",
-                x0=-0.056, y0=0.028, radius0=0.0130,
+                x0=-0.058, y0=0.028, radius0=0.0125,
                 breath_amp_x=0.000, breath_amp_y=0.000, breath_freq=0.22, breath_phase=0.0,
                 pulse_amp=0.0005, pulse_freq=1.10, pulse_phase=0.0,
             ),
         )
         waypoints = (
             (-0.024,  0.012,  0.15),   # Biopsy Site 1 (soft parenchyma corridor)
-            ( 0.026,  0.048,  0.25),   # Biopsy Site 2 (upper fibrotic margin)
+            ( 0.024,  0.048,  0.25),   # Biopsy Site 2 (upper fibrotic margin)
             ( 0.056,  0.004, -0.15),   # Biopsy Site 3 (deep fibrotic core)
-            ( 0.004, -0.048,  0.00),   # Biopsy Site 4 (inferior lobe margin)
+            ( 0.006, -0.048, -0.20),   # Biopsy Site 4 (inferior lobe margin)
         )
         return SurgicalScenario(
             name=name,
             title="Case 3: Multi-Site Biopsy Corridor with 5 Breathing & Pulsing Critical Structures",
-            duration_active=44.0,
-            zeta_init=np.array([-0.062, -0.052, 0.0], dtype=float),
+            duration_active=48.0,
+            zeta_init=np.array([-0.056, -0.052, 0.0], dtype=float),
             obstacles=obstacles,
             ref_fn_name="biopsy_waypoints",
             waypoints=waypoints,

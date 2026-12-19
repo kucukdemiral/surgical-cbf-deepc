@@ -35,9 +35,9 @@
 
 ## Key Highlights
 
-- **Zero Plant Model Required (Online Shift-Centered Hankel DeePC):** Collects a brief, sub-centimeter safe PBRS excitation sequence inside a verified calibration patch, then runs online sliding-window Hankel updates with affine fundamental-lemma constraint $\sum_i \alpha_i = 1$ (Theorem 1) and artificial local equilibrium $(u^s, y^s)$ (Eq. 9c) — solving in **`5.6–9.7 ms`** (`> 100 Hz` real-time capable) via sparse `OSQP`.
-- **Statistically Verified Adaptive-Lasso Regularization (Eq. 9a & 9e):** Dynamically re-weights Hankel columns by $w_i \propto (\lvert\alpha_i^{\mathrm{ini}}\rvert + \epsilon)^{-\gamma_l}$ using a data-consistent past-window oracle estimate. Across **50 randomized Monte Carlo seeds** (Case 2 soft-to-fibrotic biopsy), Adaptive Lasso reduces mean tracking error from **`22.32 mm` to `19.70 mm`** (**`-11.7%` total MSE**, **`t = 6.31`**, **$p = 7.68 \times 10^{-8}$**, 95% CI `[1.79, 3.45] mm`) with **`0 / 50` collisions**, and achieves **`1.69 mm`** final fibrotic steady-state accuracy vs. **`6.67 mm`** for a mismatched dry-kinematic CBF-NMPC (**4.0× finer fibrotic precision**).
-- **100% Model-Free Discrete-Time CBF-QP Safety Filter (Eqs. 10–11):** Estimates local one-step tissue transitions $\Delta y_k \approx \hat{B}_{\mathrm{loc}} u_k + \hat{d}_{\mathrm{loc}}$ directly from exponentially-weighted raw I/O transitions and enforces exact Cauchy–Schwarz global supporting-hyperplane discrete-time barrier constraints across all static and breathing/pulsing vessels simultaneously, including Theorem 2 online residual buffering $\epsilon_c + \beta_0(\epsilon)$.
+- **Zero Plant Model Required (Online Shift-Centered Hankel DeePC):** Collects a brief, sub-centimeter safe PBRS excitation sequence inside a verified calibration patch, then runs online sliding-window Hankel updates with affine fundamental-lemma constraint $\sum_i \alpha_i = 1$ (Theorem 1) and artificial local equilibrium $(u^s, y^s)$ (Eq. 9c) — solving in **`5.2–8.3 ms`** (`> 120 Hz` real-time capable) via sparse `OSQP`.
+- **Statistically Verified Adaptive-Lasso Regularization (Eq. 9a & 9e):** Dynamically re-weights Hankel columns by $w_i \propto (\lvert\alpha_i^{\mathrm{ini}}\rvert + \epsilon)^{-\gamma_l}$ using a data-consistent past-window oracle estimate. Across **50 randomized Monte Carlo seeds** (Case 2 soft-to-fibrotic biopsy), Adaptive Lasso reduces mean tracking error from **`21.70 mm` to `19.24 mm`** (**`-11.3%` total MSE**, **`t = 5.10`**, **$p = 5.42 \times 10^{-6}$**, 95% CI `[1.49, 3.42] mm`) with **`0 / 50` collisions**, and achieves **`0.84 mm`** final fibrotic steady-state accuracy vs. **`6.67 mm`** for a mismatched dry-kinematic CBF-NMPC (**7.9× finer fibrotic precision**).
+- **100% Model-Free Discrete-Time CBF-QP Safety Filter (Eqs. 10–11):** Estimates local one-step tissue transitions $\Delta y_k \approx \hat{B}_{\mathrm{loc}} u_k + \hat{d}_{\mathrm{loc}}$ directly from exponentially-weighted raw I/O transitions and enforces exact Cauchy–Schwarz global supporting-hyperplane discrete-time barrier constraints across all static and breathing/pulsing vessels simultaneously, including Theorem 2 online residual buffering $\epsilon_c + \beta_0(\epsilon)$ — reaching **all 4 multi-site biopsy targets (`B1–B4`) within `< 0.85 mm`** in Case 3 without a single vessel puncture.
 - **Dual 3D Visualization Pipelines:** Ships both an instant **MuJoCo 3.5** articulated surgical renderer (`python -m src.run_benchmark`) and a full **Blender 4.5 LTS** photorealistic subsurface-scattering endoscopic rendering script (`blender_pipeline/render_surgical_blender.py`).
 
 ---
@@ -128,7 +128,7 @@ $$
 | PBRS base + sliding online columns | $(S_{\mathrm{PBRS}},\; n_{\mathrm{base}},\; n_{\mathrm{on}})$ | $(62,\; 34,\; 38)$ | Full row rank $\mathrm{rank}(H_L(u^d)) = 36$ |
 | Stage & terminal weights (scaled) | $Q,\; R,\; P$ | $\mathrm{diag}(50,50,5),\; \mathrm{diag}(8,8,4),\; \mathrm{diag}(650,650,80)$ | Table 1 scaling ($1$ internal unit $= 40\,\text{mm}$) |
 | Adaptive Lasso parameters | $(\lambda_\sigma,\; \lambda_l,\; \gamma_l,\; \epsilon)$ | $(1.5\times 10^4,\; 8.0,\; 0.70,\; 5\times 10^{-4})$ | Eq. (9a); $\gamma_l = 0$ for Fixed Lasso |
-| Discrete-Time CBF-QP defaults | $\gamma,\; \epsilon_c$ | $0.45,\; 3.6\,\text{mm}$ | Plus Theorem 2 residual buffer $1.8\,\bar{e}_{\mathrm{pred}}$ |
+| Discrete-Time CBF-QP defaults | $\gamma,\; \epsilon_c$ | $0.45,\; 1.8\,\text{mm}$ | Exact Eq. (10b) plus Theorem 2 residual buffer $1.8\,\bar{e}_{\mathrm{pred}}$ |
 
 ---
 
@@ -140,34 +140,34 @@ All metrics below are reproduced directly from [`results/surgical_metrics.json`]
 
 | Case Study | Controller | Mean Error MSE (mm) | Final Error (mm) | Min Vessel Clearance (mm) | CBF Interventions | Mean Solve (ms) | Vessel Collisions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Case 1:** Circular Tumor Resection (`38 s`, 2 breathing vessels) | **Adaptive-Lasso CBF-DeePC** | **$18.46$** | **$8.97$** | **$7.41$** | $142$ ($37.4\%$) | $5.59$ | **0** |
-| | Fixed-Lasso CBF-DeePC | $20.67$ | $9.10$ | $7.72$ | $129$ ($33.9\%$) | $5.35$ | **0** |
-| | Nominal-Model CBF-NMPC | $9.44$ | $4.11$ | $5.08$ | $116$ ($30.5\%$) | $1.43$ | **0** |
-| **Case 2:** Soft-to-Fibrotic Biopsy (`28 s`, breathing hepatic artery) | **Adaptive-Lasso CBF-DeePC** | **$20.13$** | **$1.69$** | **$8.89$** | $12$ ($4.3\%$) | $9.67$ | **0** |
-| | Fixed-Lasso CBF-DeePC | $21.86$ | $1.29$ | $16.08$ | $0$ ($0.0\%$) | $11.68$ | **0** |
-| | Nominal-Model CBF-NMPC | $18.72$ | $6.67$ | $7.54$ | $14$ ($5.0\%$) | $1.12$ | **0** |
-| **Case 3:** 5-Vessel Breathing Corridor (`44 s`, 4 biopsy sites) | **Adaptive-Lasso CBF-DeePC** | **$25.24$** | **$1.10$** | **$7.91$** | $239$ ($54.3\%$) | $6.89$ | **0** |
-| | Fixed-Lasso CBF-DeePC | $25.57$ | $0.25$ | $6.19$ | $235$ ($53.4\%$) | $7.05$ | **0** |
-| | Nominal-Model CBF-NMPC | $20.13$ | $1.14$ | $4.81$ | $172$ ($39.1\%$) | $1.53$ | **0** |
+| **Case 1:** Circular Tumor Resection (`38 s`, 2 breathing vessels) | **Adaptive-Lasso CBF-DeePC** | **$14.09$** | **$10.34$** | **$5.04$** | $115$ ($30.3\%$) | $5.22$ | **0** |
+| | Fixed-Lasso CBF-DeePC | $16.45$ | $12.21$ | $3.95$ | $110$ ($28.9\%$) | $5.45$ | **0** |
+| | Nominal-Model CBF-NMPC | $8.46$ | $4.11$ | $2.34$ | $108$ ($28.4\%$) | $1.47$ | **0** |
+| **Case 2:** Soft-to-Fibrotic Biopsy (`28 s`, breathing hepatic artery) | **Adaptive-Lasso CBF-DeePC** | **$20.03$** | **$0.84$** | **$5.58$** | $10$ ($3.6\%$) | $8.32$ | **0** |
+| | Fixed-Lasso CBF-DeePC | $21.86$ | $1.29$ | $16.08$ | $0$ ($0.0\%$) | $12.33$ | **0** |
+| | Nominal-Model CBF-NMPC | $18.08$ | $6.67$ | $4.99$ | $8$ ($2.9\%$) | $1.17$ | **0** |
+| **Case 3:** 5-Vessel Breathing Corridor (`48 s`, all 4 sites `B1–B4`) | **Adaptive-Lasso CBF-DeePC** | **$13.35$** | **$0.67$** | **$5.55$** | $75$ ($15.6\%$) | $7.02$ | **0** |
+| | Fixed-Lasso CBF-DeePC | $10.84$ | $0.91$ | $6.20$ | $36$ ($7.5\%$) | $8.87$ | **0** |
+| | Nominal-Model CBF-NMPC | $10.15$ | $0.73$ | $3.62$ | $33$ ($6.9\%$) | $1.17$ | **0** |
 
-> **Why Case 2 final error matters:** When the tip enters the unknown stiff fibrotic tumor margin, the mismatched dry-kinematic **Nominal CBF-NMPC** stalls **`6.67 mm`** short of the biopsy target due to unmodeled viscoelastic restoring pull, whereas **model-free Adaptive-Lasso CBF-DeePC** adapts online directly from raw I/O data and converges to **`1.69 mm`** (**4.0× higher fibrotic precision**).
+> **Why fibrotic adaptation matters:** When the probe enters the unknown stiff fibrotic margin in Case 2, the mismatched dry-kinematic **Nominal CBF-NMPC** stalls **`6.67 mm`** short of the target (and drifts `2.9–3.5 mm` off the fibrotic targets `B2–B3` in Case 3) due to unmodeled viscoelastic restoring forces, whereas **model-free Adaptive-Lasso CBF-DeePC** adapts online from raw I/O data and converges to **`0.84 mm`** in Case 2 (**7.9× higher fibrotic precision**) and reaches every biopsy site `B1–B4` in Case 3 within **`< 0.85 mm`** (`0.09, 0.84, 0.82, 0.13 mm`).
 
 ### 3.2 Discrete-Time CBF $\gamma$-Sensitivity Sweep (Case 1)
 
 | CBF Parameter $\gamma$ | Min Vessel Clearance $h_c$ (mm) | Mean Tracking MSE (mm) | CBF Interventions | Collisions | Behavior |
 | :---: | :---: | :---: | :---: | :---: | :--- |
-| **$0.20$** | **$22.53$** | $39.71$ | $244$ ($64.2\%$) | **0** | Ultra-conservative wide arterial margin |
-| **$0.45$** | **$7.41$** | $18.46$ | $142$ ($37.4\%$) | **0** | Balanced surgical precision & safety |
-| **$0.75$** | **$3.36$** | **$13.83$** | $102$ ($26.8\%$) | **0** | Agile close-margin resection |
+| **$0.20$** | **$12.14$** | $22.50$ | $169$ ($44.5\%$) | **0** | Ultra-conservative wide arterial margin |
+| **$0.45$** | **$5.04$** | **$14.09$** | $115$ ($30.3\%$) | **0** | Balanced surgical precision & safety |
+| **$0.75$** | **$2.29$** | $14.17$ | $102$ ($26.8\%$) | **0** | Agile close-margin resection |
 
 ### 3.3 50-Seed Monte Carlo Paired $t$-Test (Adaptive vs. Fixed Lasso, Case 2)
 
 | Metric (50 Randomized PBRS & Noise Seeds) | Fixed-Lasso CBF-DeePC | Adaptive-Lasso CBF-DeePC (Proposed) | Statistical Significance |
 | :--- | :---: | :---: | :--- |
-| Mean Tracking MSE $\pm$ SD | $22.32 \pm 4.53\,\text{mm}$ | **$19.70 \pm 3.65\,\text{mm}$** | **$-11.7\%$ total MSE** ($-2.62\,\text{mm}$) |
-| Paired $t$-Statistic & $p$-Value | — | — | **$t = 6.31$, $p = 7.68 \times 10^{-8}$** |
-| 95% Confidence Interval (MSE Reduction) | — | — | **$[1.79,\; 3.45]\,\text{mm}$** |
-| Total Vessel Collisions / Min Clearance | $0 / 50$ | **$0 / 50$** (Min $h_c = 7.83\,\text{mm}$) | **100% safe across all 50 seeds** |
+| Mean Tracking MSE $\pm$ SD | $21.70 \pm 4.71\,\text{mm}$ | **$19.24 \pm 3.54\,\text{mm}$** | **$-11.3\%$ total MSE** ($-2.46\,\text{mm}$) |
+| Paired $t$-Statistic & $p$-Value | — | — | **$t = 5.10$, $p = 5.42 \times 10^{-6}$** |
+| 95% Confidence Interval (MSE Reduction) | — | — | **$[1.49,\; 3.42]\,\text{mm}$** |
+| Total Vessel Collisions / Min Clearance | $0 / 50$ | **$0 / 50$** (Min $h_c = 5.22\,\text{mm}$) | **100% safe across all 50 seeds** |
 
 ### 3.4 Closed-Loop Plots & Statistical Ablations
 

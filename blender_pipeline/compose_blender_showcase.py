@@ -44,7 +44,9 @@ def compose(recording_path: Path, frames_dir: Path, out_gif: Path, out_hero: Pat
 
     h_arr = np.asarray(rec["h_vals"], dtype=float)
     min_h_mm = np.min(h_arr, axis=1) * 1e3
-    hero_target_idx = len(frame_indices) // 2
+    mid_idx = len(frame_indices) // 2
+    cbf_frames = [i for i, k in enumerate(frame_indices) if bool(rec["cbf_active"][k])]
+    hero_target_idx = min(cbf_frames, key=lambda i: abs(i - mid_idx)) if cbf_frames else mid_idx
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)

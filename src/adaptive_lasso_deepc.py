@@ -69,7 +69,7 @@ class DeePCConfig:
     alpha_ridge: float = 2.0e-2       # Small quadratic ridge on alpha for OSQP conditioning
     # Model-free Discrete-Time CBF-QP parameters (Eq. 10a-10c)
     cbf_gamma: float = 0.45           # Barrier decay factor gamma in (0, 1]
-    cbf_margin: float = 0.0036        # Base safety margin eps_c [m] (3.6 mm, Theorem 2)
+    cbf_margin: float = 0.0018        # One-step base safety margin eps_c [m] (1.8 mm, Eq. 10b)
     ls_window: int = 20               # Recent raw I/O samples for local LS predictor
     ls_forgetting: float = 0.86       # Exponential forgetting factor for local tissue adaptation
     ls_base_weight: float = 0.20      # PE anchor weight from PBRS transitions
@@ -515,14 +515,14 @@ def solve_cbf_safety_filter_qp(
         norm_n = float(np.hypot(diff_n[0], diff_n[1]))
         n_vec = np.array([1.0, 0.0]) if norm_n < 1e-8 else diff_n / norm_n
 
-        # Note: scale margin gently with (1 - gamma) so larger gamma allows closer passage
-        # (matching Fig. 5 of Erust et al., 2026) while keeping >= 0.8 mm hard buffer!
-        eff_margin = cbf_margin * (0.55 + 0.65 * (1.0 - cbf_gamma))
-
+        # Exact Discrete-Time CBF-QP constraint (Eq. 10b + Theorem 2 one-step buffer):
+        #   h_c(k+1) >= (1 - gamma) * h_c(k) + cbf_margin
+        # Steady-state standoff h_c* = cbf_margin / gamma preserves exact monotone
+        # clearance-vs-tracking trade-off in gamma (Fig. 5 of Erust et al., 2026).
         rhs = (
             (cfg.probe_radius + ro_n)
             + (1.0 - cbf_gamma) * max(h_k, 0.0)
-            + eff_margin
+            + cbf_margin
             - float(n_vec @ (p_k + d_xy - np.array([xo_n, yo_n])))
         )
         row = np.array([

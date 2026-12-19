@@ -57,6 +57,12 @@ def test_zero_vessel_collisions_across_all_scenarios(scenario_name):
     # Control inputs strictly obey physical velocity bounds U
     assert np.all(np.abs(res.u_safe) <= cfg.u_max[None, :] + 1e-9)
 
+    # In Case 3, verify every single biopsy target B1-B4 is reached within < 2.0 mm!
+    if scenario_name == "multi_vessel_corridor":
+        for wx, wy, _ in sc.waypoints:
+            min_dist_mm = float(np.min(np.linalg.norm(res.zeta_true[:, :2] - np.array([wx, wy]), axis=1)) * 1e3)
+            assert min_dist_mm < 2.0
+
 
 def test_cbf_gamma_monotonic_clearance_tradeoff():
     """Verify smaller CBF gamma enforces strictly wider minimum vessel clearance."""
